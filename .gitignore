@@ -17,3 +17,7 @@ Icon?
 .tmp.driveupload/
 ~$*
 .~lock.*
+
+# Python cache
+__pycache__/
+*.pyc
