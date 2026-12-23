@@ -1,0 +1,19 @@
+# Sources never leave this Mac/Drive: this repo is PUBLIC, so anything
+# committed is readable on github.com. Only public/ is committed and deployed.
+public-encrypted/
+
+# Secrets - never commit
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# macOS / Google Drive temp
+.DS_Store
+._*
+Icon?
+.tmp.drivedownload/
+.tmp.driveupload/
+~$*
+.~lock.*
