@@ -139,7 +139,7 @@ IN_CI = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
 
 
 # ---------------------------------------------------------------- passwords
-# ---- LOCAL CHANGE (Hayley, 23/12/2026): password pattern Clinamen@XXX_######## ----
+# ---- LOCAL CHANGE (23/12/2026): password pattern Clinamen@XXX_######## ----
 # XXX = the 3-capital-letter code of the page's top folder in public-encrypted/, from brand-codes.json.
 # ######## = 8 characters derived from ENCRYPT_SECRET + the page's path (looks random, always regenerable),
 # capitals and digits only, without look-alikes (0/O, 1/I/L).
@@ -153,7 +153,7 @@ def brand_code(relative_path: str) -> str:
     parts = relative_path.split("/")
     if len(parts) < 2:
         sys.exit(f"{relative_path} sits directly in public-encrypted/. Put it in a client or project folder "
-                 "(e.g. public-encrypted/castagna/) so its password gets that folder's code.")
+                 "(e.g. public-encrypted/client-a/) so its password gets that folder's code.")
     codes = json.loads(CODES_FILE.read_text(encoding="utf-8")) if CODES_FILE.exists() else {}
     code = codes.get(parts[0], "")
     if not re.fullmatch(r"[A-Z]{3}", code):

@@ -21,3 +21,7 @@ Icon?
 # Python cache
 __pycache__/
 *.pyc
+
+# Folder codes and project notes - local only
+scripts/encrypt/brand-codes.json
+CLAUDE.md
