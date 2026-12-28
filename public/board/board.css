@@ -1,5 +1,5 @@
 
-:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f2ede9);--mute:light-dark(#5b5550,#a99f98);--col:light-dark(#f3f1ef,#1d1715);--line:light-dark(#ddd8d3,#3a312d);--acc:light-dark(#ff4a1c,#ff6a43);--card:light-dark(#fff,#241c19)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f2ede9);--mute:light-dark(#5b5550,#a99f98);--col:light-dark(#f3f1ef,#1d1715);--line:light-dark(#ddd8d3,#3a312d);--acc:light-dark(#ff4a1c,#ff6a43);--card:light-dark(#fff,#241c19);--ok:light-dark(#0b7a48,#4fd196)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
@@ -17,7 +17,27 @@ input[type=search]{font-size:16px;min-height:40px;border:1px solid var(--line);b
 .chip{border:1px solid var(--line);border-radius:999px;padding:0 12px;min-height:36px;background:none;cursor:pointer;display:inline-flex;gap:6px;align-items:center;font-size:14px}
 .chip i{width:10px;height:10px;border-radius:50%;background:var(--p)}
 .chip[aria-pressed=false]{opacity:.4}
-.ghost{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:40px;font-size:14px}
+.outline,.solid{border:1.5px solid var(--ink);border-radius:999px;min-height:40px;padding:0 18px;font-weight:600;cursor:pointer;background:none;color:var(--ink)}
+.solid,.outline:hover{background:var(--ink);color:var(--bg)}
+.solid:hover{opacity:.85}
+.solid:disabled{opacity:.5}
+#out{align-self:flex-start;margin-left:auto}
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;color:var(--mute)}
+.refresh{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--mute);min-height:40px;padding:0 4px;cursor:pointer}
+.refresh:hover,.refresh[aria-busy=true]{color:var(--ink)}
+.refresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.stamp.ok::before{content:"\2713";color:var(--ok);font-weight:700;margin-right:5px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px;width:min(480px,calc(100vw - 32px))}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{display:grid;gap:14px}
+dialog h2{font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;margin:0}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+dialog textarea,dialog select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 10px;width:100%}
+dialog textarea{resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .keep{display:flex;gap:8px;align-items:center;align-self:end;min-height:44px}
+.acts{display:flex;justify-content:flex-end;gap:8px}
+.card.new{outline:2px solid var(--ok);outline-offset:1px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 24px;max-width:1600px;margin:auto;align-items:flex-start;scroll-snap-type:x proximity}
 .col{flex:0 0 min(320px,85vw);background:var(--col);border-radius:10px;padding:10px;scroll-snap-align:start}
@@ -43,7 +63,16 @@ main{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 24px;max-width:1600p
 .more{border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer;min-height:32px;padding:0}
 .empty{color:var(--mute);font-size:14px;margin:4px;padding:16px 8px;border:1px dashed var(--line);border-radius:8px;text-align:center}
 .note{max-width:1600px;margin:auto;padding:0 16px 32px;color:var(--mute);font-size:13px}
-@media(prefers-reduced-motion:no-preference){.card{transition:opacity .15s}}
+@media(prefers-reduced-motion:no-preference){
+.card{transition:opacity .15s}
+.outline,.solid{transition:background .15s,color .15s,opacity .15s}
+.refresh{transition:color .2s,transform .12s}
+.refresh svg{transition:transform .25s}
+.refresh:hover svg{transform:rotate(90deg)}
+.refresh:active{transform:scale(.94)}
+.refresh[aria-busy=true] svg{animation:spin .8s linear infinite}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
 .login{max-width:360px;margin:12vh auto;padding:0 16px;display:grid;gap:12px}
 .login label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .login input:not([type=checkbox]){font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);color:var(--ink)}

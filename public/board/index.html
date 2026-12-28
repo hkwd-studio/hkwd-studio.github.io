@@ -20,21 +20,38 @@
   <p class="msg" id="lmsg" role="alert"></p>
 </form>
 <div id="app" hidden>
-  <header><div><h1>Project board</h1><p class="sub" id="sub"></p></div></header>
+  <header><div><h1>Project board</h1><p class="sub" id="sub"></p></div><button class="outline" id="out">Sign out</button></header>
   <div class="bar">
     <div class="seg" role="group" aria-label="View">
       <button id="v-status" aria-pressed="true">By status</button>
       <button id="v-project" aria-pressed="false">By project</button>
     </div>
     <input type="search" id="q" placeholder="Search cards" aria-label="Search cards">
+    <button class="solid" id="add">Add card</button>
     <div class="chips" id="chips"></div>
-    <button class="ghost" id="refresh">Refresh</button>
-    <button class="ghost" id="out">Sign out</button>
+    <div class="sync">
+      <button class="refresh" id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/></svg>Refresh</button>
+      <span class="stamp" id="stamp" role="status"></span>
+    </div>
     <p class="msg" id="msg" role="alert"></p>
   </div>
   <main id="board"></main>
   <p class="note">Moves save to Supabase as you make them. Cards moved to Done are closed at the next wrapup.</p>
 </div>
+<dialog id="dlg" aria-labelledby="dlgh">
+  <form id="addf">
+    <h2 id="dlgh">Add card</h2>
+    <label>Task<textarea id="atext" rows="3" maxlength="1000" required></textarea></label>
+    <div class="two">
+      <label>Project<select id="aproj"></select></label>
+      <label>Lane<select id="alane"></select></label>
+      <label>Column<select id="acol"><option>To do</option><option>Doing</option><option>Waiting</option></select></label>
+      <label class="keep"><input type="checkbox" id="ahigh"> High priority</label>
+    </div>
+    <p class="msg" id="amsg" role="alert"></p>
+    <div class="acts"><button type="button" class="outline" id="acancel">Cancel</button><button class="solid" id="asave">Add card</button></div>
+  </form>
+</dialog>
 <script src="board.js"></script>
 </body>
 </html>

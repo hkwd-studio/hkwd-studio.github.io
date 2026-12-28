@@ -36,12 +36,13 @@ const api=async(path,opt={})=>{
   const t=await token();
   const r=await fetch(URL_+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',...opt.headers}});
   if(r.status===401){keepS(null);throw new Error('signed-out')}
-  if(!r.ok)throw new Error('Supabase refused the request ('+r.status+')');
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.code==='P0001'?e.message:'Supabase refused the request ('+r.status+')')}
   return r;
 };
 
 // ---- Data ----
-let P=[],cards=[],lanes=[],LC={},COL={},NAME={},on=null,view=/^#project/.test(location.hash)?'project':'status',q='',busy=0;
+let P=[],cards=[],lanes=[],LC={},COL={},NAME={},on=null,view=/^#project/.test(location.hash)?'project':'status',q='',changes=0;
+const saves=new Set(); // Saves still on their way; a refresh waits for them
 const load=async()=>{
   const ps=await (await api('projects?select=project_key,display_name,brief_lanes,pending_items&order=project_key')).json();
   const latest=new Map();
@@ -61,7 +62,7 @@ const load=async()=>{
       if(m){lane=m[1];date=m[2];text=m[3]}else if(m=raw.match(/^\[(\d{4}-\d\d-\d\d)\]\s*([\s\S]*)$/)){date=m[1];text=m[2]}
       lane=names.find(n=>n.toLowerCase()===lane.toLowerCase())||'';
       const hi=/^HIGH\b/.test(text);
-      cards.push({id:String(cards.length),raw,p:k,lane,date,text,hi,s:latest.get(k+'|'+raw)||(!hi&&WAIT.test(text)?'Waiting':'To do')});
+      cards.push({id:k+'|'+raw,raw,p:k,lane,date,text,hi,s:latest.get(k+'|'+raw)||(!hi&&WAIT.test(text)?'Waiting':'To do')});
     }
   });
   const keys=P.map(p=>p.project_key);
@@ -73,7 +74,7 @@ const load=async()=>{
 const lname=l=>l?pretty(l):'Project-wide';
 const lvars=(p,l)=>{const c=LC[p+'|'+l]||COL[p];return `--p:${COL[p]};--l:${c};--lt:${lum(c)>0.6?'#111':'#fff'}`};
 const vis=c=>on.has(c.p)&&(!q||(c.text+' '+lname(c.lane)+' '+NAME[c.p]).toLowerCase().includes(q));
-const card=c=>`<article class="card" draggable="true" data-id="${c.id}" style="${lvars(c.p,c.lane)}">
+const card=c=>`<article class="card" draggable="true" data-id="${esc(c.id)}" style="${lvars(c.p,c.lane)}">
   <div class="meta"><span class="tag"><i></i>${esc(NAME[c.p])}</span><span class="pill">${esc(lname(c.lane))}</span>${c.hi?'<span class="hi">High</span>':''}<span>${fmt(c.date)}</span></div>
   <p class="txt">${esc(c.text)}</p>
   <div class="foot"><button class="more">More</button><select aria-label="Status">${STAT.map(s=>`<option${s===c.s?' selected':''}>${s}</option>`).join('')}</select></div>
@@ -92,18 +93,59 @@ const draw=()=>{
   $('sub').innerHTML=`<b>${cards.filter(c=>c.s!=='Done').length} open</b> across ${P.length} projects and ${lanes.filter(l=>l.status==='active').length} active lanes`;
 };
 const show=signedIn=>{$('login').hidden=signedIn;$('app').hidden=!signedIn;
-  if(!signedIn){P=[];cards=[];lanes=[];on=null;for(const i of ['board','chips','sub'])$(i).innerHTML=''}};
+  if(!signedIn){$('dlg').close();P=[];cards=[];lanes=[];on=null;for(const i of ['board','chips','sub'])$(i).innerHTML=''}};
 const fail=e=>{if(e.message==='signed-out'){show(false);$('lmsg').textContent='Please sign in.'}
-  else $('msg').textContent=e.message==='Failed to fetch'?'No connection. Your last change was not saved.':e.message};
-const start=async()=>{try{await load();show(true);$('msg').textContent='';draw()}catch(e){if(e.message!=='signed-out'){show(true)}fail(e)}};
+  else $('msg').textContent=e.message};
+const offline=(e,what)=>/failed to fetch|load failed|networkerror/i.test(e.message)?new Error('No connection. '+what):e;
+
+// ---- Loading: the stamp shows when the board last loaded, and only moves on success ----
+let loading=null,stamp='';
+const setStamp=(text,ok)=>{$('stamp').textContent=text;$('stamp').classList.toggle('ok',ok)};
+const start=()=>loading??=(async()=>{
+  $('refresh').setAttribute('aria-busy','true');setStamp('Refreshing…',false);
+  const shown=new Promise(r=>setTimeout(r,600)); // Long enough to see the icon spin
+  try{
+    let seen;
+    do{seen=changes;await Promise.allSettled([...saves]);await load()}while(seen!==changes);
+    if(!ses)throw new Error('signed-out');
+    show(true);$('msg').textContent='';draw();await shown;
+    stamp='Last refreshed '+new Date().toLocaleString('en-AU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit'});
+    setStamp(stamp,true);return true;
+  }catch(e){if(e.message!=='signed-out')show(true);fail(offline(e,'The board was not refreshed.'));setStamp(stamp,false);return false}
+  finally{$('refresh').setAttribute('aria-busy','false');loading=null}
+})();
 
 // ---- Moves: one row per move; the card goes back if the save fails ----
 const move=async(id,to)=>{
   const c=cards.find(x=>x.id===id);if(!c||c.s===to)return;
-  const from=c.s;c.s=to;$('msg').textContent='';draw();busy++;
-  try{await api('board_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({project_key:c.p,item:c.raw,from_status:from,to_status:to})})}
-  catch(e){c.s=from;if(e.message!=='signed-out')draw();fail(e)}
-  finally{busy--}
+  const from=c.s;c.s=to;$('msg').textContent='';draw();changes++;
+  const save=api('board_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({project_key:c.p,item:c.raw,from_status:from,to_status:to})});saves.add(save);
+  try{await save}
+  catch(e){c.s=from;if(e.message!=='signed-out')draw();fail(offline(e,'Your last change was not saved.'))}
+  finally{saves.delete(save)}
+};
+
+// ---- Adding: one database function appends the item; the board can't edit or delete tasks ----
+const fillLanes=()=>{$('alane').innerHTML='<option value="">Project-wide</option>'+lanes.filter(l=>l.p===$('aproj').value&&!/^(done|killed)$/.test(l.status)).map(l=>`<option value="${esc(l.name)}">${esc(lname(l.name))}</option>`).join('')};
+const openAdd=()=>{
+  const keys=P.map(p=>p.project_key),was=$('aproj').value,lane=$('alane').value;
+  $('aproj').innerHTML=keys.map(k=>`<option value="${esc(k)}">${esc(NAME[k])}</option>`).join('');
+  $('aproj').value=on.size===1?[...on][0]:keys.includes(was)?was:keys.find(k=>on.has(k))||keys[0];
+  fillLanes();if($('aproj').value===was&&[...$('alane').options].some(o=>o.value===lane))$('alane').value=lane;
+  $('amsg').textContent='';$('dlg').showModal();$('atext').focus();
+};
+const add=async()=>{
+  const p=$('aproj').value;$('asave').disabled=true;$('amsg').textContent='';
+  try{
+    const raw=await (await api('rpc/board_add_item',{method:'POST',body:JSON.stringify({p_project_key:p,p_text:$('atext').value,p_lane:$('alane').value||null,p_high:$('ahigh').checked,p_status:$('acol').value})})).json();
+    changes++;$('addf').reset();$('dlg').close();
+    on.add(p);q=$('q').value='';
+    if(await start()){
+      const el=[...document.querySelectorAll('.card')].find(x=>x.dataset.id===p+'|'+raw);
+      if(el){el.classList.add('new');el.scrollIntoView({block:'nearest',inline:'nearest'});setTimeout(()=>el.classList.remove('new'),3000)}
+    }else if(ses)$('msg').textContent='Card added, but the board could not reload. Click Refresh.';
+  }catch(e){if(e.message==='signed-out')fail(e);else $('amsg').textContent=offline(e,'The card was not added.').message}
+  finally{$('asave').disabled=false}
 };
 
 // ---- Events ----
@@ -117,10 +159,14 @@ $('login').addEventListener('submit',async e=>{
   }catch(x){$('lmsg').textContent=x.message==='Failed to fetch'?'No connection.':x.message}
   finally{$('go').disabled=false}
 });
-$('out').addEventListener('click',async()=>{const t=ses?.a;keepS(null);show(false);$('lmsg').textContent='Signed out.';
+$('out').addEventListener('click',async()=>{const t=ses?.a;keepS(null);show(false);$('addf').reset();stamp='';$('lmsg').textContent='Signed out.';
   if(t)try{await fetch(URL_+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t}})}catch(e){}});
 $('refresh').addEventListener('click',start);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses&&!$('app').hidden&&!busy&&!dragId)start()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ses&&!$('app').hidden&&!dragId)start()});
+$('add').addEventListener('click',()=>{if(P.length)openAdd()});
+$('aproj').addEventListener('change',fillLanes);
+$('acancel').addEventListener('click',()=>{$('addf').reset();$('dlg').close()});
+$('addf').addEventListener('submit',e=>{e.preventDefault();add()});
 const board=$('board');let dragId=null;
 board.addEventListener('change',e=>{if(e.target.matches('select'))move(e.target.closest('.card').dataset.id,e.target.value)});
 board.addEventListener('click',e=>{if(e.target.matches('.more')){const a=e.target.closest('.card');a.classList.toggle('open');e.target.textContent=a.classList.contains('open')?'Less':'More'}});
