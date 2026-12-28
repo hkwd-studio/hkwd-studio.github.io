@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://cstlyjfswhpyhfdbdzld.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Project board</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="board.css">
+</head>
+<body>
+<form class="login" id="login" hidden>
+  <h1>Project board</h1>
+  <label>Email<input type="email" id="email" autocomplete="username" required></label>
+  <label>Password<input type="password" id="pw" autocomplete="current-password" required></label>
+  <label class="keep"><input type="checkbox" id="keep"> Keep me signed in on this device</label>
+  <button id="go">Sign in</button>
+  <p class="msg" id="lmsg" role="alert"></p>
+</form>
+<div id="app" hidden>
+  <header><div><h1>Project board</h1><p class="sub" id="sub"></p></div></header>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View">
+      <button id="v-status" aria-pressed="true">By status</button>
+      <button id="v-project" aria-pressed="false">By project</button>
+    </div>
+    <input type="search" id="q" placeholder="Search cards" aria-label="Search cards">
+    <div class="chips" id="chips"></div>
+    <button class="ghost" id="refresh">Refresh</button>
+    <button class="ghost" id="out">Sign out</button>
+    <p class="msg" id="msg" role="alert"></p>
+  </div>
+  <main id="board"></main>
+  <p class="note">Moves save to Supabase as you make them. Cards moved to Done are closed at the next wrapup.</p>
+</div>
+<script src="board.js"></script>
+</body>
+</html>
